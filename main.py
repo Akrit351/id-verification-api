@@ -1,0 +1,50 @@
+from fastapi import FastAPI, Query
+import requests, base64
+from bs4 import BeautifulSoup
+
+app = FastAPI()
+
+def url_to_base64(img_url):
+    resp = requests.get(img_url)
+    mime = resp.headers.get("Content-Type", "image/jpeg")
+    b64 = base64.b64encode(resp.content).decode()
+    return f"data:{mime};base64,{b64}"
+
+@app.get("/extract-dob")
+def extract_dob(front_url: str = Query(...)):
+    # Convert front image to base64
+    front_image = url_to_base64(front_url)
+
+    # Call KBY-AI API
+    url = "https://web.kby-ai.com/api/predict/"
+    payload = {"fn_index": 6, "data": [front_image, None]}  # only front image
+    headers = {"Content-Type": "application/json"}
+
+    resp = requests.post(url, json=payload, headers=headers)
+    print("📡 KBY Response:", resp.text)  # Debugging
+
+    try:
+        data = resp.json()
+    except Exception:
+        return {"error": "Invalid JSON response", "raw": resp.text}
+
+    if "data" not in data or not data["data"]:
+        return {"error": "No data field in API response", "raw": data}
+
+    # KBY returns an HTML table as string
+    html_output = data["data"][0]
+
+    soup = BeautifulSoup(html_output, "html.parser")
+    rows = soup.find_all("tr")
+
+    extracted = {}
+    for row in rows:
+        cols = row.find_all("td")
+        if len(cols) == 2:
+            key = cols[0].get_text(strip=True)
+            value = cols[1].get_text(strip=True)
+            extracted[key] = value
+
+    dob = extracted.get("Date of Birth")
+
+    return {"dob": dob, "fields": extracted}
