@@ -4,9 +4,21 @@ from bs4 import BeautifulSoup
 
 app = FastAPI()
 
-def url_to_base64(img_url):
+def normalize_url(url: str) -> str:
+    """
+    Fix Bubble-style URLs like //bubble.io/... by adding https:
+    """
+    if url.startswith("//"):
+        return "https:" + url
+    return url
+
+def url_to_base64(img_url: str) -> str:
+    """
+    Download image from URL and convert to Base64 for KBY-AI API
+    """
+    img_url = normalize_url(img_url)
     resp = requests.get(img_url)
-    mime = resp.headers.get("Content-Type", "image/jpeg")
+    mime = resp.headers.get("Content-Type", "image/jpeg")  # fallback jpeg
     b64 = base64.b64encode(resp.content).decode()
     return f"data:{mime};base64,{b64}"
 
@@ -17,11 +29,11 @@ def extract_dob(front_url: str = Query(...)):
 
     # Call KBY-AI API
     url = "https://web.kby-ai.com/api/predict/"
-    payload = {"fn_index": 6, "data": [front_image, None]}  # only front image
+    payload = {"fn_index": 6, "data": [front_image, None]}  # Only front image
     headers = {"Content-Type": "application/json"}
 
     resp = requests.post(url, json=payload, headers=headers)
-    print("📡 KBY Response:", resp.text)  # Debugging
+    print("📡 KBY Response:", resp.text)  # Debugging log
 
     try:
         data = resp.json()
