@@ -22,6 +22,11 @@ def url_to_base64(img_url: str) -> str:
     b64 = base64.b64encode(resp.content).decode()
     return f"data:{mime};base64,{b64}"
 
+# ✅ Healthcheck endpoint for UptimeRobot
+@app.get("/")
+def healthcheck():
+    return {"status": "ok"}
+
 @app.get("/extract-dob")
 def extract_dob(front_url: str = Query(...)):
     # Convert front image to base64
