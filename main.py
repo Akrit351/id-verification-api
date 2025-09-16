@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Response
 import requests, base64
 from bs4 import BeautifulSoup
 
@@ -23,9 +23,17 @@ def url_to_base64(img_url: str) -> str:
     return f"data:{mime};base64,{b64}"
 
 # ✅ Healthcheck endpoint for UptimeRobot
-@app.get("/")
+@app.get("/health")
 def healthcheck():
     return {"status": "ok"}
+
+@app.head("/health")
+def healthcheck_head():
+    """
+    UptimeRobot free plan sends only HEAD requests.
+    Respond with 200 OK and empty body.
+    """
+    return Response(status_code=200)
 
 @app.get("/extract-dob")
 def extract_dob(front_url: str = Query(...)):
